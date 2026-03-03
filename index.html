@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WW3 Probability Monitor</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="WW3 Monitor">
+  <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      color: #e0e0e0;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      cursor: url('icons/cursor.svg') 16 16, auto;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #fff;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .gauge-container {
+      position: relative;
+      width: min(420px, 90vw);
+      height: min(260px, 56vw);
+      margin-bottom: 10px;
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: #1a1a1a;
+      stroke-width: 28;
+      stroke-linecap: round;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke-width: 28;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 2s cubic-bezier(0.4, 0, 0.2, 1),
+                  stroke 1.5s ease;
+    }
+
+    .gauge-ticks text {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      fill: #555;
+    }
+
+    .gauge-ticks line {
+      stroke: #333;
+      stroke-width: 1.5;
+    }
+
+    .needle {
+      /* animated via SVG transform in JS */
+    }
+
+    .needle-line {
+      fill: #fff;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,0.3));
+    }
+
+    .needle-cap {
+      fill: #222;
+      stroke: #444;
+      stroke-width: 1.5;
+    }
+
+    .percentage-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(3rem, 10vw, 5rem);
+      font-weight: 700;
+      text-align: center;
+      margin: 10px 0 4px;
+      transition: color 1.5s ease;
+    }
+
+    .percentage-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-align: center;
+      margin-bottom: 6px;
+      transition: color 1.5s ease;
+    }
+
+    .timestamp {
+      font-size: 0.8rem;
+      color: #555;
+      text-align: center;
+      margin-bottom: 50px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .news-section {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .news-section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .news-card {
+      background: #141414;
+      border: 1px solid #222;
+      border-radius: 10px;
+      padding: 24px;
+      transition: border-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .news-card:hover {
+      border-color: #444;
+      transform: translateY(-2px);
+    }
+
+    .news-card a {
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      cursor: url('icons/cursor.svg') 16 16, pointer;
+    }
+
+    .news-card .source {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    .news-card .date {
+      font-size: 0.75rem;
+      color: #555;
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 8px;
+    }
+
+    .news-card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .news-card p {
+      font-size: 0.88rem;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      margin-right: 8px;
+      vertical-align: middle;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      animation: fadeInUp 0.8s ease forwards;
+      opacity: 0;
+    }
+
+    .fade-in:nth-child(1) { animation-delay: 0.1s; }
+    .fade-in:nth-child(2) { animation-delay: 0.2s; }
+    .fade-in:nth-child(3) { animation-delay: 0.3s; }
+    .fade-in:nth-child(4) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body>
+
+  <h1><span class="pulse-dot"></span>WW3 Probability Monitor</h1>
+
+  <div class="gauge-container">
+    <svg class="gauge-svg" viewBox="0 0 420 260">
+      <defs>
+        <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#22c55e"/>
+          <stop offset="40%" stop-color="#eab308"/>
+          <stop offset="75%" stop-color="#f97316"/>
+          <stop offset="100%" stop-color="#ef4444"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Track -->
+      <path class="gauge-track"
+            d="M 40 210 A 170 170 0 0 1 380 210"/>
+
+      <!-- Colored fill -->
+      <path id="gaugeFill" class="gauge-fill"
+            stroke="url(#gaugeGradient)"
+            d="M 40 210 A 170 170 0 0 1 380 210"/>
+
+      <!-- Tick marks and labels -->
+      <g class="gauge-ticks" id="ticks"></g>
+
+      <!-- Needle -->
+      <g class="needle" id="needle" transform="rotate(-90, 210, 200)">
+        <polygon class="needle-line" points="210,60 205,195 215,195"/>
+        <circle class="needle-cap" cx="210" cy="200" r="10"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="percentage-display" id="percentText">0%</div>
+  <div class="percentage-label" id="riskLabel">Calculating...</div>
+  <div class="timestamp" id="timestamp"></div>
+
+  <div class="news-section">
+    <div class="news-section-title">Related Developments</div>
+
+    <div class="news-card fade-in">
+      <a href="https://www.chinadaily.com.cn/a/202602/10/WS698b23c1a310d6866eb38886.html" target="_blank" rel="noopener noreferrer">
+        <div class="source">China Daily</div>
+        <div class="date">Feb 10, 2026</div>
+        <h3>Taiwan's Frontline Weapon Deployment Plan Sparks Strong Criticism</h3>
+        <p>China's Ministry of National Defense issued a sharp warning over Taiwan's reported plan to deploy HIMARS artillery units to forward positions in Penghu and Dongyin, extending their strike range toward the mainland. A spokesperson warned that any "Taiwan independence" forces attempting to provoke conflict would face "a crushing disaster."</p>
+      </a>
+    </div>
+
+    <div class="news-card fade-in">
+      <a href="https://www.cbc.ca/news/world/iran-u-s-talks-omana-9.7076888" target="_blank" rel="noopener noreferrer">
+        <div class="source">CBC News</div>
+        <div class="date">Feb 6, 2026</div>
+        <h3>Iran Says Talks with U.S. in Oman Were 'Good Start' and Will Continue</h3>
+        <p>Iran's Foreign Minister Abbas Araghchi described the first round of indirect nuclear talks with the US in Oman as "a good start," with both sides agreeing to continue negotiations. The talks, mediated by Oman, focused exclusively on the nuclear issue as Washington and Tehran look to de-escalate weeks of mounting tensions.</p>
+      </a>
+    </div>
+
+    <div class="news-card fade-in">
+      <a href="https://www.cnbc.com/2026/02/04/oil-prices-jump-on-report-us-iran-nuclear-talks-are-collapsing.html" target="_blank" rel="noopener noreferrer">
+        <div class="source">CNBC</div>
+        <div class="date">Feb 4, 2026</div>
+        <h3>Oil Prices Jump After Trump Says Iran Supreme Leader 'Should Be Very Worried'</h3>
+        <p>Oil prices surged over 3% after President Trump warned that Iran's Supreme Leader Khamenei "should be very worried." The spike came as planned US-Iran nuclear talks nearly collapsed over disagreements on location and format, rattling energy markets already on edge from weeks of escalating tensions.</p>
+      </a>
+    </div>
+
+    <div class="news-card fade-in">
+      <a href="https://www.cnn.com/2026/02/03/middleeast/iran-nuclear-talks-us-strike-intl-hnk" target="_blank" rel="noopener noreferrer">
+        <div class="source">CNN</div>
+        <div class="date">Feb 3, 2026</div>
+        <h3>Iran Conditionally Agrees to Nuclear Talks with US</h3>
+        <p>Iran has tentatively agreed to resume nuclear negotiations with Washington in what would be the first such talks since the Trump administration struck three of Iran's nuclear sites last summer. Tehran has set conditions including relocating the venue and limiting the scope to its nuclear program, while the White House says military strikes remain on the table if diplomacy fails.</p>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const PROBABILITY = 33;
+
+    // Generate tick marks
+    const ticksGroup = document.getElementById('ticks');
+    for (let i = 0; i <= 10; i++) {
+      const pct = i * 10;
+      const angle = -180 + (pct / 100) * 180;
+      const rad = angle * Math.PI / 180;
+      const cx = 210, cy = 200, r = 170;
+
+      const outerX = cx + (r + 18) * Math.cos(rad);
+      const outerY = cy + (r + 18) * Math.sin(rad);
+      const innerX = cx + (r + 8) * Math.cos(rad);
+      const innerY = cy + (r + 8) * Math.sin(rad);
+      const labelX = cx + (r + 32) * Math.cos(rad);
+      const labelY = cy + (r + 32) * Math.sin(rad);
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', innerX);
+      line.setAttribute('y1', innerY);
+      line.setAttribute('x2', outerX);
+      line.setAttribute('y2', outerY);
+      ticksGroup.appendChild(line);
+
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', labelX);
+      text.setAttribute('y', labelY);
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.textContent = pct;
+      ticksGroup.appendChild(text);
+    }
+
+    // Calculate arc length for fill
+    const gaugeFill = document.getElementById('gaugeFill');
+    const totalLength = gaugeFill.getTotalLength();
+    gaugeFill.style.strokeDasharray = totalLength;
+    gaugeFill.style.strokeDashoffset = totalLength - (PROBABILITY / 100) * totalLength;
+
+    // Animate needle via SVG transform
+    const needle = document.getElementById('needle');
+    const needleStartAngle = -90; // 0% position (pointing left on the arc)
+    const needleEndAngle = -90 + (PROBABILITY / 100) * 180;
+    const needleDuration = 2000;
+    const needleStart = performance.now();
+
+    function animateNeedle(now) {
+      const elapsed = now - needleStart;
+      const progress = Math.min(elapsed / needleDuration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const currentAngle = needleStartAngle + eased * (needleEndAngle - needleStartAngle);
+      needle.setAttribute('transform', `rotate(${currentAngle}, 210, 200)`);
+      if (progress < 1) {
+        requestAnimationFrame(animateNeedle);
+      }
+    }
+
+    requestAnimationFrame(animateNeedle);
+
+    // Animate percentage counter
+    const percentText = document.getElementById('percentText');
+    const riskLabel = document.getElementById('riskLabel');
+    let current = 0;
+    const duration = 2000;
+    const start = performance.now();
+
+    function getColor(pct) {
+      if (pct < 25) return '#22c55e';
+      if (pct < 50) return '#eab308';
+      if (pct < 75) return '#f97316';
+      return '#ef4444';
+    }
+
+    function getRiskLevel(pct) {
+      if (pct < 15) return 'Minimal Risk';
+      if (pct < 30) return 'Low Risk';
+      if (pct < 50) return 'Elevated Risk';
+      if (pct < 70) return 'High Risk';
+      return 'Critical Risk';
+    }
+
+    function animateCounter(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      current = Math.round(eased * PROBABILITY);
+
+      percentText.textContent = current + '%';
+      percentText.style.color = getColor(current);
+      riskLabel.style.color = getColor(current);
+      riskLabel.textContent = getRiskLevel(current);
+
+      if (progress < 1) {
+        requestAnimationFrame(animateCounter);
+      }
+    }
+
+    requestAnimationFrame(animateCounter);
+
+    // Set timestamp
+    const now = new Date();
+    const options = {
+      year: 'numeric', month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+    };
+    document.getElementById('timestamp').textContent =
+      'Last Updated: ' + now.toLocaleDateString('en-US', options);
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => console.log('SW registered:', reg.scope))
+        .catch((err) => console.log('SW registration failed:', err));
+    }
+  </script>
+
+</body>
+</html>

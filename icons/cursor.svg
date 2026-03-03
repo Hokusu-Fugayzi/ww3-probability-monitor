@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Outer glow -->
+  <circle cx="16" cy="18" r="12" fill="#ff4500" opacity="0.25"/>
+  <!-- Mushroom cloud top -->
+  <ellipse cx="16" cy="10" rx="9" ry="7" fill="#ff6b35"/>
+  <ellipse cx="16" cy="10" rx="7" ry="5.5" fill="#ff8c42"/>
+  <ellipse cx="16" cy="10" rx="4.5" ry="3.5" fill="#ffd166"/>
+  <ellipse cx="16" cy="9" rx="2.5" ry="2" fill="#fff3b0"/>
+  <!-- Stem -->
+  <path d="M12 15 Q11 20 10 25 Q13 23 16 24 Q19 23 22 25 Q21 20 20 15 Z" fill="#ff6b35"/>
+  <path d="M13.5 15 Q13 20 12 24 Q14 22.5 16 23 Q18 22.5 20 24 Q19 20 18.5 15 Z" fill="#ff8c42"/>
+  <!-- Ground flash -->
+  <ellipse cx="16" cy="26" rx="7" ry="2" fill="#ff4500" opacity="0.5"/>
+  <ellipse cx="16" cy="26" rx="4" ry="1.2" fill="#ffd166" opacity="0.6"/>
+</svg>
